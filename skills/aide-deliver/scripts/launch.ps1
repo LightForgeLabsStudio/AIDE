@@ -8,6 +8,10 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $Target = (Resolve-Path -LiteralPath $Target).Path
+if ($PSCmdlet.ParameterSetName -eq 'Plan') {
+    $Plan = (Resolve-Path -LiteralPath $Plan).Path
+    if (!(Test-Path -LiteralPath $Plan -PathType Leaf)) { throw 'Plan must identify a file' }
+}
 # The local runtime inherits this process's PATH when it starts.
 $toolBin = if ($env:UV_TOOL_BIN_DIR) { $env:UV_TOOL_BIN_DIR } else { "$env:USERPROFILE\.local\bin" }
 $env:PATH = "$toolBin;$env:APPDATA\npm;$env:PATH"
@@ -27,7 +31,7 @@ if ($LASTEXITCODE -or !$pythonPath -or !(Test-Path -LiteralPath $pythonPath -Pat
 $env:PATH = "$(Split-Path -Parent $pythonPath);$env:PATH"
 & python -c 'import sys; assert sys.version_info.major == 3'
 if ($LASTEXITCODE) { throw 'Python 3 preflight failed' }
-foreach ($tool in @('git','gh','wo','pwsh')) {
+foreach ($tool in @('git','gh','wo','pwsh','uv')) {
     if (!(Get-Command $tool -ErrorAction SilentlyContinue)) { throw "Missing executable: $tool" }
 }
 Push-Location $Target
@@ -52,10 +56,8 @@ try {
         $intakeArguments = @('--input', "ticket=$($ticket.url)")
         $sourceDescription = "Issue: $($ticket.url) - $($ticket.title)"
     } else {
-        $planPath = (Resolve-Path -LiteralPath $Plan).Path
-        if (!(Test-Path -LiteralPath $planPath -PathType Leaf)) { throw 'Plan must identify a file' }
-        $intakeArguments = @('--artifact', "plan=$planPath")
-        $sourceDescription = "Plan: $planPath"
+        $intakeArguments = @('--artifact', "plan=$Plan")
+        $sourceDescription = "Plan: $Plan"
     }
     & wo github doctor --repository $repo
     if ($LASTEXITCODE) { throw 'Workflow Orchestrator requires an installed publisher App and a distinct connected human reviewer.' }
@@ -73,7 +75,7 @@ for role in ("implementer", "reviewer"):
                              model=binding["model"], effort=binding["effort"]))
 print(json.dumps(bindings))
 '@
-    $bindingJson = & $pythonPath -c $bindingReader
+    $bindingJson = & uv run --no-project --python $pythonPath --with PyYAML python -c $bindingReader
     if ($LASTEXITCODE) { throw 'Cannot read configured workflow model bindings' }
     $checkedBindings = @{}
     foreach ($binding in ($bindingJson | ConvertFrom-Json)) {
