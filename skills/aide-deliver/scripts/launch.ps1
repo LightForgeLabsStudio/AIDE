@@ -36,7 +36,7 @@ try {
     if ($LASTEXITCODE) { throw 'Cannot resolve GitHub repository' }
     $head = & git rev-parse HEAD
     if ($LASTEXITCODE) { throw 'Target must be a Git checkout' }
-    foreach ($relative in @('.orchestrator/commands/pr_prepare.yaml','.orchestrator/commands/pr_validate.yaml','.orchestrator/commands/pr_submit_review.yaml','.orchestrator/models/implementer.yaml','.orchestrator/models/reviewer.yaml','.orchestrator/README.md')) {
+    foreach ($relative in @('.orchestrator/commands/pr_prepare.yaml','.orchestrator/commands/pr_validate.yaml','.orchestrator/models/implementer.yaml','.orchestrator/models/reviewer.yaml','.orchestrator/README.md')) {
         $committed = & git rev-parse "HEAD:$relative"
         if ($LASTEXITCODE) { throw "Target HEAD is missing $relative" }
         $local = & git hash-object -- $relative
@@ -57,20 +57,8 @@ try {
         $intakeArguments = @('--artifact', "plan=$planPath")
         $sourceDescription = "Plan: $planPath"
     }
-    & pwsh -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File tools/gh/submit-review.ps1 -CheckSetup
-    if ($LASTEXITCODE) { throw 'Reviewer setup failed' }
-    # The curated workflow posts through WO's GitHub connection rather than the project helper.
-    $reviewConnection = 'requesting_user'
-    $expectedReviewer = 'lightforgelabsdev-review'
-    $connectionStatus = & wo github status
-    if ($LASTEXITCODE -or ($connectionStatus -join "`n") -notmatch '(?m)^GitHub connected: (?<login>[\w-]+) \(id=\d+\)\s*$') {
-        throw 'Cannot verify the GitHub account connected to the local Workflow Orchestrator runtime.'
-    }
-    $connectedReviewer = $Matches.login
-    if ($connectedReviewer -ne $expectedReviewer) {
-        throw "Workflow Orchestrator review connection '$reviewConnection' resolves to '$connectedReviewer'; expected '$expectedReviewer'. Use a runtime connected as the dedicated reviewer before submitting."
-    }
-    Write-Host "Workflow review: $reviewConnection ($connectedReviewer)"
+    & wo github doctor --repository $repo
+    if ($LASTEXITCODE) { throw 'Workflow Orchestrator requires an installed publisher App and a distinct connected human reviewer.' }
     # Authenticate the project's committed bindings, not an obsolete fixed driver pair.
     $bindingReader = @'
 import json, pathlib, yaml
@@ -125,6 +113,6 @@ print(json.dumps(bindings))
     Write-Host $sourceDescription
     Write-Host 'Orchestrator creates the job worktree; uncommitted source changes are excluded.'
     if ($CheckOnly) { return }
-    & wo submit curated:implement_and_pr_review --runtime local --target $Target --input "review_connection=$reviewConnection" @intakeArguments
+    & wo submit curated:implement_and_pr_review --runtime local --target $Target --input 'publish_connection=publisher_app' --input 'review_connection=requesting_user' @intakeArguments
     if ($LASTEXITCODE) { throw 'Workflow submission failed; inspect job history before retrying' }
 } finally { Pop-Location }
