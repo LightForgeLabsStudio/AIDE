@@ -28,7 +28,7 @@ A ticket, pasted requirements, or an existing PR with accepted findings. Tickets
 
 1. Inspect the final diff and status, then commit only this task's changes. Review tools comparing committed HEAD must run after this commit.
 2. Push the feature branch and follow [pr-draft](../pr-draft/SKILL.md) to create or update its draft PR. Keep the description aligned with the current scope and outstanding acceptance work. Do not close the ticket or merge the PR as part of implementation.
-3. Record the PR URL, head SHA and current CI status. In **external** review mode, return this handoff:
+3. Record the PR URL, head SHA, current CI status, task-owned checkout paths, and evidence locations. Include Workflow Orchestrator job IDs when used so the merge session can find the checkouts. In **external** review mode, return this handoff:
 
    ```text
    Review <PR URL> at head <full SHA> against <ticket(s)> using pr-review.
@@ -42,3 +42,7 @@ A ticket, pasted requirements, or an existing PR with accepted findings. Tickets
 ## Accepted review findings
 
 When asked to address a PR's findings, read all reviews, threads and relevant comments at its current head. Resolve the accepted items on the same branch, preserve behavioral coverage, revalidate, commit and push. Update the PR description and return a fresh head-specific handoff. Previous approval does not establish review of new commits. Merge only on explicit user instruction after checking the current head, CI and review state.
+
+## After an authorized merge
+
+Once the host confirms the merge, follow [post-merge-cleanup](../post-merge-cleanup/SKILL.md) for the task-owned checkouts recorded in the handoff.
