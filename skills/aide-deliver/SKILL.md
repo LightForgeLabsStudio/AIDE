@@ -9,7 +9,7 @@ Accept an issue number or plan document and use the current project as the targe
 
 1. Read the issue and its linked decisions/dependencies. Resolve any material scope ambiguity before launching.
 2. Run `scripts/launch.ps1 -Issue NUMBER -Target PROJECT_PATH -CheckOnly` from this skill folder. For a document use `-Plan DOC_PATH` instead of `-Issue`. It checks committed target adapters, installed shared workflow, intake, tools, and reviewer setup without submitting a job.
-   The launcher checks that the runtime's `requesting_user` connection resolves to `lightforgelabsdev-review` and selects it explicitly for posting. If the runtime uses the dev account, stop and preserve the shared connection. The project review helper checks a separate credential.
+   The GitHub App opens the PR and the connected human account posts the independent workflow review. The launcher checks both identities with `wo github doctor` and explicitly selects their roles. The project review helper is for manual reviews.
    Project model bindings in `.orchestrator/models/` are authoritative. Authenticate their configured drivers/models; do not infer a Claude reviewer or require Claude sign-in when both roles use Pi.
 3. Explain the starting commit. Orchestrator creates an isolated worktree from target HEAD and excludes uncommitted changes. It does not fetch latest main automatically. Do not switch or reset a user's occupied checkout. If a newer base is needed, prepare an explicitly named clean source checkout from origin/main.
 4. Run the same script without `-CheckOnly` to submit the job once. Record its job ID and follow that existing job to completion:
