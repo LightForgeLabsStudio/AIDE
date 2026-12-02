@@ -20,6 +20,7 @@ Tool-agnostic skill definitions. Authority lives in each skill's `SKILL.md`; thi
 | `/pr-review` | Review the current PR head against its ticket and submit commit-specific findings |
 | `/pr-draft` | Create or update a draft PR with validated body |
 | `/pr-ready` | Validate and flip a PR from draft to ready |
+| [`/post-merge-cleanup`](../../skills/post-merge-cleanup/SKILL.md) | Remove task-owned worktrees after a verified merge |
 | `/codebase-review` | Holistic read-only codebase health review |
 | `/doc-review` | Documentation accuracy and drift review |
 | `/quality` | Run lint and tests from project placeholder mappings |
@@ -38,7 +39,8 @@ Tool-agnostic skill definitions. Authority lives in each skill's `SKILL.md`; thi
                                            ↓
                            accepted findings → /implement
 
-/pr-ready marks the validated PR ready when requested; merging is a separate action.
+/pr-ready marks the validated PR ready when requested.
+Verified merge → /post-merge-cleanup
 ```
 
 ## Implementation Guidance
